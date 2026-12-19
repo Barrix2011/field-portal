@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Barrix · Sign-in analytics</title>
+<style>
+:root{color-scheme:light;--bg:#f4f3f0;--surface:#fcfcfb;--line:#dedcd6;--line-2:#c9c7c0;--ink:#151513;--ink-2:#52514e;--ink-3:#7d7b75;--accent:#2a78d6;--critical:#d03b3b;--warn:#b7791f;--good:#2f8a4c;--brand:#1e5631;--brand-soft:#e6efe8;--chip:#efeee9;--surface-2:#f0efec;--shadow:0 1px 2px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121211;--surface:#1a1a19;--line:#33332f;--line-2:#45453f;--ink:#f0efec;--ink-2:#c3c2b7;--ink-3:#8f8d84;--accent:#3987e5;--critical:#e66767;--warn:#d9a441;--good:#4fb06d;--brand:#3f9a5c;--brand-soft:#1f2b22;--chip:#262624;--surface-2:#22221f;--shadow:0 1px 2px rgba(0,0,0,.3)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+/* login */
+.lg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--brand) 22%,transparent) 0%,transparent 60%),var(--bg)}
+.card{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 24px 22px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.logo{width:48px;height:48px;border-radius:14px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;margin-bottom:14px}
+.card h1{margin:0;font-size:22px}.sub{color:var(--ink-3);font-size:13px;margin:4px 0 20px}
+.card label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin:12px 0 5px}
+.card input[type=tel],.card input[type=text]{width:100%;font-size:18px;letter-spacing:.04em;padding:11px 13px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);outline:none}
+.card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.keep{display:flex!important;gap:8px;align-items:center;font-weight:400!important}
+.go{width:100%;margin-top:14px;font-weight:700;font-size:16px;padding:12px;border:0;border-radius:12px;background:var(--brand);color:#fff;cursor:pointer}
+.go:disabled{opacity:.7}
+.err{color:var(--critical);font-size:13px;min-height:18px;margin-top:10px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+/* app — same look as Field Maps: white header band, controls band, tile band, cards */
+.app{display:none}
+header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;min-width:0}
+.brand small{color:var(--ink-3);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.brand h1{margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
+.asof{display:flex;gap:6px;flex-wrap:wrap;color:var(--ink-2);font-size:12px}
+.asof span{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.asof b{font-weight:600}
+header.top .sp{flex:1}
+.btn{border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap;font-size:14px}
+.btn:hover{background:var(--surface-2)}
+a.btn{text-decoration:none;color:var(--ink)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.ctl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ctl label,.lab{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.ctl select,.ctl input{border:1px solid var(--line-2);background:var(--surface);border-radius:8px;padding:6px 8px;min-width:200px;max-width:100%}
+.dash{padding:10px 20px 12px;background:linear-gradient(180deg,var(--surface) 0%,var(--bg) 100%);border-bottom:1px solid var(--line)}
+.dtitle{display:flex;gap:10px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap}
+.dtitle b{font-size:15px}.dtitle span{font-size:12px;color:var(--ink-3)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:8px}
+.dt{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:7px 10px 7px 13px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.dt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc)}
+.dt .dtt{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--tc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt .dp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:3px}
+.dt .dp div{min-width:0}
+.dt .dp span{display:block;font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt .dp b{display:block;font-size:15.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.t-green{--tc:#0ca30c}.t-red{--tc:#d03b3b}.t-blue{--tc:#2a78d6}.t-amber{--tc:#e29a00}
+main{padding:14px 20px 40px}
+.meta{color:var(--ink-3);font-size:12px;margin:0 0 12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px;min-width:0;padding:0 0 12px}
+.panel>h2{margin:0;padding:14px 16px 0;font-size:17px;font-weight:650}
+.panel>.ps{color:var(--ink-2);font-size:12.5px;padding:2px 16px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.panel>:not(h2):not(.ps){margin-left:16px;margin-right:16px}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+.chart{width:calc(100% - 32px);height:220px;display:block}
+.chart text{fill:var(--ink-3);font-size:11px}
+.chart .bar{fill:var(--accent)}
+.chart .bar.we{fill:color-mix(in srgb,var(--accent) 45%,var(--surface))}
+.chart .bar:hover{fill:var(--ink)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.tw{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--surface);text-align:left;font-weight:600;color:var(--ink-2);font-size:11.5px;border-bottom:1px solid var(--line-2);padding:7px 8px;cursor:pointer;white-space:nowrap;user-select:none}
+td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+th.n,td.n{text-align:right}
+tr.tot td{font-weight:700;border-top:2px solid var(--line-2);background:var(--surface-2)}
+tbody tr:hover td{background:var(--surface-2)}
+.chips{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:0;border-right:1px solid var(--line);background:transparent;padding:6px 10px;cursor:pointer;font-size:13px}
+.chip:last-child{border-right:0}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.st{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600}
+.st.t{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.st.w{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.st.o{background:color-mix(in srgb,var(--warn) 22%,transparent);color:color-mix(in srgb,var(--warn) 70%,var(--ink))}
+.st.x{background:color-mix(in srgb,var(--critical) 14%,transparent);color:var(--critical)}
+.hb{display:grid;grid-template-columns:minmax(90px,170px) 1fr 56px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
+.hb .b{height:10px;background:var(--accent);border-radius:0 3px 3px 0;min-width:2px}
+.hb .n{text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.grid td.c{width:30px;text-align:center;padding:5px 2px;font-size:12px}
+.grid th.c{text-align:center;padding:5px 2px;font-size:11px}
+.h0{color:var(--ink-3)}
+.h1{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.h2{background:color-mix(in srgb,var(--accent) 36%,transparent)}
+.h3{background:color-mix(in srgb,var(--accent) 70%,transparent);color:#fff}
+.muted{color:var(--ink-3)}
+#tpp td:first-child,#tpp th:first-child,#tgr td:first-child,#tgr th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;box-shadow:1px 0 0 var(--line)}
+#tpp th:first-child,#tgr th:first-child{z-index:2}
+.more{margin-top:8px}
+@media (max-width:1100px){.two{grid-template-columns:1fr}}
+@media (max-width:640px){header.top,.controls,.dash,main{padding-left:12px;padding-right:12px}.brand h1{font-size:17px}.ctl{flex:1 1 140px}.ctl select,.ctl input{min-width:0;width:100%}.tiles{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="lg" id="lg">
+<form class="card" id="f" autocomplete="on">
+  <div class="logo">B</div>
+  <h1>Sign-in analytics</h1>
+  <div class="sub">Barrix Agro Sciences · who is using Team Intelligence. For state heads, zonal heads and the MD.</div>
+  <label for="ph">Mobile number</label>
+  <input type="tel" id="ph" inputmode="numeric" maxlength="14" placeholder="10-digit mobile" autocomplete="username" required>
+  <label for="dob">Password — date of birth</label>
+  <input type="text" id="dob" inputmode="numeric" maxlength="10" placeholder="DD-MM-YYYY" autocomplete="current-password" required>
+  <label class="keep"><input type="checkbox" id="keep" checked> Keep me signed in on this device</label>
+  <button class="go" id="go" type="submit">Sign in</button>
+  <div class="err" id="err" role="alert"></div>
+</form>
+</div>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><small id="eyb">Barrix Agro Sciences · Sign-in analytics</small><h1 id="ttl">Who is using Team Intelligence</h1></div>
+    <div class="asof" id="asof"></div>
+    <div class="sp"></div>
+    <a class="btn" href="index.html">Team Intelligence</a>
+    <button class="btn" id="out" type="button">Sign out</button>
+  </header>
+  <section class="controls">
+    <div class="ctl" id="fstw"><label for="fst">State</label><select id="fst"></select></div>
+    <div class="ctl"><label for="q">Find a person</label><input id="q" type="search" placeholder="Name, code or designation"></div>
+  </section>
+  <section class="dash"><div class="dtitle"><b id="who"></b><span id="whos"></span></div><div class="tiles" id="tiles"></div></section>
+  <main>
+  <div class="meta" id="meta"></div>
+  <div class="two">
+    <div class="panel"><h2>People signed in each day</h2><div class="ps">Different people who signed in or opened a page that day. Lighter bars are Sundays.</div><svg class="chart" id="chart" role="img" aria-label="People signed in per day"></svg></div>
+    <div class="panel"><h2>Most used tabs</h2><div class="ps">Pages opened, last 7 days</div><div id="tabs"></div></div>
+  </div>
+  <div class="panel"><h2>By state</h2><div class="ps">Logins given, how many have ever signed in, and who used it recently</div><div class="tw"><table id="tst"></table></div></div>
+  <div class="panel"><h2>People</h2><div class="ps">Click a column to sort</div><div class="chips" id="chips"></div><div class="tw" style="max-height:560px"><table id="tpp"></table></div></div>
+  <div class="panel"><h2>Day by day, last 14 days</h2><div class="ps">Sign-ins per person per day</div><div class="tw" style="max-height:520px"><table class="grid" id="tgr"></table></div></div>
+  <div class="panel"><h2>Recent activity</h2><div class="ps">Latest sign-ins and pages opened</div><div class="tw" style="max-height:480px"><table id="tlg"></table></div><button class="btn more" id="more" type="button">Show more</button></div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var ITER = 300000, LKEY = 'barrix-signins-login', PKEY = 'barrix-portal-login';
+  var $ = function (s) { return document.querySelector(s); };
+  var enc = function (s) { return new TextEncoder().encode(s); };
+  var unb64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  $('#ph').addEventListener('input', function (e) { e.target.value = e.target.value.replace(/[^\d+ ]/g, ''); });
+  $('#dob').addEventListener('input', function (e) { var d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 4 ? d.slice(0, 2) + '-' + d.slice(2, 4) + '-' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d; });
+  async function open_(phone, dob) {
+    var id = hex(await crypto.subtle.digest('SHA-256', enc('barrix-portal-id|v1|' + phone))).slice(0, 32);
+    var r = await fetch('data/g_' + id[0] + '.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('net');
+    var sealed = (await r.json())[id];
+    if (!sealed) throw new Error('nouser');
+    var parts = sealed.split('.');
+    var base = await crypto.subtle.importKey('raw', enc(dob), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc('barrix-portal-v1|' + phone), iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var gz; try { gz = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(parts[0]) }, key, unb64(parts[1])); } catch (x) { throw new Error('baddob'); }
+    return JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  function msg(e) {
+    if (e.message === 'nouser') return 'This page is only for state heads, zonal heads and the MD.';
+    if (e.message === 'baddob') return 'Date of birth does not match this mobile number. Type it as DD-MM-YYYY.';
+    if (e.message === 'net') return 'Could not reach the server. Check your internet and try again.';
+    return 'Something went wrong: ' + e.message;
+  }
+  async function signIn(phone, dob, keep) {
+    var b = await open_(phone, dob);
+    if (keep) { try { localStorage.setItem(LKEY, JSON.stringify({ p: phone, d: dob })); } catch (x) {} }
+    $('#lg').style.display = 'none'; $('#app').style.display = 'block'; render(b);
+  }
+  $('#f').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var phone = $('#ph').value.replace(/\D/g, ''); phone = phone.length >= 10 ? phone.slice(-10) : '';
+    var d = $('#dob').value.replace(/\D/g, '');
+    if (!phone) { $('#err').textContent = 'Enter your 10-digit mobile number.'; return; }
+    if (d.length !== 8) { $('#err').textContent = 'Enter your date of birth as DD-MM-YYYY.'; return; }
+    if (!window.crypto || !crypto.subtle || !window.DecompressionStream) { $('#err').textContent = 'Please open this link in the latest Chrome.'; return; }
+    var go = $('#go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Opening…'; $('#err').textContent = '';
+    try { await signIn(phone, d, $('#keep').checked); } catch (e) { $('#err').textContent = msg(e); go.disabled = false; go.textContent = 'Sign in'; }
+  });
+  $('#out').addEventListener('click', function () { try { localStorage.removeItem(LKEY); } catch (x) {} location.reload(); });
+  (function auto() {
+    if (window.SG) return;
+    var s = null, own = true;
+    try { s = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (!s) { s = JSON.parse(localStorage.getItem(PKEY) || 'null'); own = false; } } catch (x) {}
+    if (!s || !s.p || !s.d) return;
+    $('#ph').value = s.p; $('#dob').value = s.d.slice(0, 2) + '-' + s.d.slice(2, 4) + '-' + s.d.slice(4);
+    var go = $('#go'); go.disabled = true; go.innerHTML = '<span class="spin"></span>Opening…';
+    signIn(s.p, s.d, true).catch(function (e) { $('#err').textContent = msg(e); go.disabled = false; go.textContent = 'Sign in'; if (own && e.message !== 'net') { try { localStorage.removeItem(LKEY); } catch (x) {} } });
+  })();
+
+  // ---------- analytics ----------
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var ORDER = ['All India', 'South zone', 'North zone', 'Andhra Pradesh', 'Telangana', 'Karnataka', 'Tamil Nadu & Kerala', 'Maharashtra', 'Madhya Pradesh', 'West Bengal', 'IBD & Exports'];
+  var STL = { t: 'Today', w: 'Last 7 days', o: 'Not in 7 days', x: 'Never signed in' };
+  function pt(s) { var a = s.split(/[\/ :]/); return new Date(+a[2], +a[1] - 1, +a[0], +a[3] || 0, +a[4] || 0, +a[5] || 0); }
+  function dkey(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function dk2d(k) { return new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100); }
+  function fd(d) { return d.getDate() + ' ' + MON[d.getMonth()]; }
+  function ft(d) { var h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
+  function fdt(d) { return d ? fd(d) + ', ' + ft(d) : '—'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '—'; }
+  var B, P, EV, TODAY, WK, DAYS, st8 = { AP: 'Andhra Pradesh', TG: 'Telangana', KA: 'Karnataka', TN: 'Tamil Nadu & Kerala', MH: 'Maharashtra', MP: 'Madhya Pradesh', WB: 'West Bengal', IBD: 'IBD & Exports' };
+  var view = { st: '', q: '', status: '', sort: 'st', dir: 1, logN: 150 };
+
+  function render(b) {
+    B = b;
+    var gen = pt(b.gen + ':00'); TODAY = dkey(gen);
+    var t7 = new Date(gen.getFullYear(), gen.getMonth(), gen.getDate() - 6); WK = dkey(t7);
+    EV = b.log.map(function (r) { var d = pt(r[0]); return { d: d, k: dkey(d), c: r[1], e: r[2], pg: r[3], dev: r[4] }; });
+    var by = {}; EV.forEach(function (e) { (by[e.c] = by[e.c] || []).push(e); });
+    P = b.people.map(function (p) { return { n: p[0], c: p[1], des: p[2], st: p[3] }; });
+    Object.keys(b.other).forEach(function (c) { var o = b.other[c]; P.push({ n: o[0], c: c, des: o[1], st: st8[o[2]] || o[2] || 'Other', gone: true }); });
+    P.forEach(function (p) {
+      var ev = by[p.c] || []; p.ev = ev;
+      p.si = ev.filter(function (e) { return e.e === 0; }).length;
+      p.pages = ev.filter(function (e) { return e.e === 1; }).length;
+      var ds = {}; ev.forEach(function (e) { ds[e.k] = 1; }); p.days = Object.keys(ds).length;
+      p.first = ev.length ? ev.reduce(function (a, e) { return e.d < a ? e.d : a; }, ev[0].d) : null;
+      p.lastd = ev.length ? ev.reduce(function (a, e) { return e.d > a ? e.d : a; }, ev[0].d) : null;
+      p.si7 = ev.filter(function (e) { return e.e === 0 && e.k >= WK; }).length;
+      p.sit = ev.filter(function (e) { return e.e === 0 && e.k === TODAY; }).length;
+      var dv = {}; ev.forEach(function (e) { dv[e.dev] = (dv[e.dev] || 0) + 1; });
+      p.dev = Object.keys(dv).sort(function (a, c) { return dv[c] - dv[a]; })[0] || '';
+      var lk = p.lastd ? dkey(p.lastd) : 0;
+      p.status = !ev.length ? 'x' : lk === TODAY ? 't' : lk >= WK ? 'w' : 'o';
+    });
+    P = P.filter(function (p) { return !p.gone || p.ev.length; });
+    var dset = {}; EV.forEach(function (e) { dset[e.k] = 1; }); dset[TODAY] = 1;
+    var k0 = Math.min.apply(null, Object.keys(dset).map(Number)); DAYS = [];
+    for (var d = dk2d(k0); dkey(d) <= TODAY; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) DAYS.push(dkey(d));
+    $('#who').textContent = b.scope;
+    $('#whos').textContent = b.who === b.scope ? '' : b.who;
+    var last = b.last ? pt(b.last) : null;
+    $('#asof').innerHTML = '<span>Log to: <b>' + (last ? fd(last) + ' ' + last.getFullYear() + ', ' + ft(last) : '—') + '</b></span><span>Refreshed: <b>' + fd(gen) + ', ' + ft(gen) + '</b></span>';
+    $('#meta').textContent = 'Team Intelligence website. Log from ' + fd(dk2d(k0)) + ' to ' + (last ? fd(last) + ' ' + last.getFullYear() + ', ' + ft(last) : '—') + '. Refreshed with every daily run (' + fd(gen) + ', ' + ft(gen) + '). "Today" = ' + fd(gen) + '; "last 7 days" = ' + fd(t7) + ' – ' + fd(gen) + '.';
+    var sts = []; P.forEach(function (p) { if (sts.indexOf(p.st) < 0) sts.push(p.st); });
+    sts.sort(function (a, c) { return (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(c) + 99) % 99; });
+    var sel = $('#fst'); sel.innerHTML = '<option value="">All states in view</option>' + sts.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('');
+    $('#fstw').style.display = sts.length > 1 ? '' : 'none';
+    sel.onchange = function () { view.st = sel.value; draw(); };
+    $('#q').oninput = function () { view.q = this.value.trim().toLowerCase(); draw(); };
+    $('#more').onclick = function () { view.logN += 300; drawLog(cur()); };
+    draw();
+  }
+  function cur() {
+    return P.filter(function (p) { return (!view.st || p.st === view.st) && (!view.q || (p.n + ' ' + p.c + ' ' + p.des).toLowerCase().indexOf(view.q) >= 0); });
+  }
+  function draw() {
+    var ps = cur(), n = ps.length, given = ps.filter(function (p) { return !p.gone; }), G = given.length;
+    var ever = given.filter(function (p) { return p.status !== 'x'; }).length, act = given.filter(function (p) { return p.status === 't' || p.status === 'w'; }).length;
+    var tod = given.filter(function (p) { return p.status === 't'; }).length, nev = G - ever;
+    var pr = function (a, c) { return c ? Math.round(100 * a / c) + '%' : '–'; }, nst = {}; given.forEach(function (p) { nst[p.st] = 1; });
+    $('#tiles').innerHTML = [
+      ['t-blue', 'Logins given', ['People', G], ['States', Object.keys(nst).length]],
+      ['t-green', 'Signed in at least once', ['People', ever], ['Of logins', pr(ever, G)]],
+      ['t-green', 'Active in last 7 days', ['People', act], ['Of logins', pr(act, G)]],
+      ['t-blue', 'Signed in today', ['People', tod], ['Of logins', pr(tod, G)]],
+      ['t-red', 'Never signed in', ['People', nev], ['Of logins', pr(nev, G)]]
+    ].map(function (t) { return '<div class="dt ' + t[0] + '"><div class="dtt">' + t[1] + '</div><div class="dp"><div><span>' + t[2][0] + '</span><b>' + t[2][1].toLocaleString('en-IN') + '</b></div><div><span>' + t[3][0] + '</span><b>' + t[3][1].toLocaleString('en-IN') + '</b></div></div></div>'; }).join('');
+    drawChart(ps); drawTabs(ps); drawStates(ps); drawPeople(ps); drawGrid(ps); drawLog(ps);
+  }
+  function drawChart(ps) {
+    var codes = {}; ps.forEach(function (p) { codes[p.c] = 1; });
+    var per = {}; EV.forEach(function (e) { if (codes[e.c]) { (per[e.k] = per[e.k] || {})[e.c] = 1; } });
+    var ds = DAYS.slice(-45), vals = ds.map(function (k) { return per[k] ? Object.keys(per[k]).length : 0; });
+    var svg = $('#chart'), W = svg.clientWidth || 700, H = 220, L = 34, R = 8, T = 18, Bm = 26, mx = Math.max(4, Math.max.apply(null, vals));
+    var step = Math.pow(10, Math.floor(Math.log10(mx))); var top = Math.ceil(mx / step) * step; if (top / step < 3) { step /= 2; }
+    var bw = (W - L - R) / ds.length, h = '';
+    for (var y = 0; y <= top + 1e-9; y += step) { var yy = T + (H - T - Bm) * (1 - y / top); h += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + y + '</text>'; }
+    ds.forEach(function (k, i) {
+      var v = vals[i], bh = (H - T - Bm) * v / top, x = L + i * bw, d = dk2d(k);
+      h += '<rect class="bar' + (d.getDay() === 0 ? ' we' : '') + '" x="' + (x + bw * 0.15) + '" y="' + (H - Bm - bh) + '" width="' + Math.max(1, bw * 0.7) + '" height="' + Math.max(0, bh) + '" rx="2"><title>' + fd(d) + ': ' + v + ' people</title></rect>';
+      if (i % Math.ceil(ds.length / 9) === 0 || i === ds.length - 1) h += '<text x="' + (x + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + fd(d) + '</text>';
+    });
+    var li = ds.length - 1; h += '<text x="' + (L + li * bw + bw / 2) + '" y="' + (H - Bm - (H - T - Bm) * vals[li] / top - 5) + '" text-anchor="middle" style="fill:var(--ink);font-weight:600">' + vals[li] + '</text>';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = h;
+  }
+  function drawTabs(ps) {
+    var codes = {}; ps.forEach(function (p) { codes[p.c] = 1; });
+    var c = {}; EV.forEach(function (e) { if (e.e === 1 && e.k >= WK && codes[e.c]) { var t = (e.pg || '').split(' › ')[0].trim() || 'Other'; c[t] = (c[t] || 0) + 1; } });
+    var ks = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 10), mx = ks.length ? c[ks[0]] : 1;
+    $('#tabs').innerHTML = ks.length ? ks.map(function (k) { return '<div class="hb"><span>' + esc(k) + '</span><div class="b" style="width:' + (100 * c[k] / mx) + '%"></div><span class="n">' + c[k].toLocaleString('en-IN') + '</span></div>'; }).join('') : '<div class="muted">No pages opened in the last 7 days.</div>';
+  }
+  function drawStates(ps) {
+    var g = {}; ps.filter(function (p) { return !p.gone; }).forEach(function (p) {
+      var r = g[p.st] = g[p.st] || { n: 0, ever: 0, nev: 0, act: 0, tod: 0, si: 0, pg: 0 };
+      r.n++; if (p.status === 'x') r.nev++; else r.ever++; if (p.status === 't' || p.status === 'w') r.act++; if (p.status === 't') r.tod++; r.si += p.si; r.pg += p.pages;
+    });
+    var ks = Object.keys(g).sort(function (a, c) { return (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(c) + 99) % 99; });
+    var tot = { n: 0, ever: 0, nev: 0, act: 0, tod: 0, si: 0, pg: 0 }; ks.forEach(function (k) { for (var f in tot) tot[f] += g[k][f]; });
+    var row = function (k, r, cls) { return '<tr class="' + (cls || '') + '"><td>' + esc(k) + '</td><td class="n">' + r.n + '</td><td class="n">' + r.ever + '</td><td class="n">' + r.nev + '</td><td class="n">' + r.act + '</td><td class="n">' + r.tod + '</td><td class="n">' + pct(r.ever, r.n) + '</td><td class="n">' + pct(r.act, r.n) + '</td><td class="n">' + r.si.toLocaleString('en-IN') + '</td><td class="n">' + r.pg.toLocaleString('en-IN') + '</td></tr>'; };
+    $('#tst').innerHTML = '<thead><tr><th>State</th><th class="n">Logins given</th><th class="n">Signed in at least once</th><th class="n">Never signed in</th><th class="n">Active last 7 days</th><th class="n">Today</th><th class="n">% ever</th><th class="n">% last 7 days</th><th class="n">Sign-ins</th><th class="n">Pages viewed</th></tr></thead><tbody>' +
+      ks.map(function (k) { return row(k, g[k]); }).join('') + (ks.length > 1 ? row('Total', tot, 'tot') : '') + '</tbody>';
+  }
+  var COLS = [['n', 'Name'], ['status', 'Status'], ['c', 'Code'], ['des', 'Designation'], ['st', 'State'], ['first', 'First sign-in', 1], ['lastd', 'Last active', 1], ['si', 'Sign-ins', 1], ['days', 'Days used', 1], ['si7', 'Last 7 days', 1], ['sit', 'Today', 1], ['pages', 'Pages viewed', 1], ['dev', 'Mostly on']];
+  function drawPeople(ps) {
+    var cnt = { '': ps.length, t: 0, w: 0, o: 0, x: 0 }; ps.forEach(function (p) { cnt[p.status]++; });
+    $('#chips').innerHTML = [['', 'Everyone'], ['t', 'Today'], ['w', 'Last 7 days'], ['o', 'Not in 7 days'], ['x', 'Never signed in']].map(function (c) { return '<button class="chip" type="button" data-s="' + c[0] + '" aria-pressed="' + (view.status === c[0]) + '">' + c[1] + ' · ' + cnt[c[0]] + '</button>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#chips .chip'), function (b) { b.onclick = function () { view.status = b.getAttribute('data-s'); drawPeople(cur()); }; });
+    var rs = ps.filter(function (p) { return !view.status || p.status === view.status; });
+    var so = { t: 0, w: 1, o: 2, x: 3 }, k = view.sort, dir = view.dir;
+    rs.sort(function (a, b) {
+      var va = a[k], vb = b[k];
+      if (k === 'status') { va = so[va]; vb = so[vb]; }
+      if (k === 'st') { va = (ORDER.indexOf(a.st) + 99) % 99 * 1e6 + so[a.status] * 1e5 - a.si; vb = (ORDER.indexOf(b.st) + 99) % 99 * 1e6 + so[b.status] * 1e5 - b.si; }
+      if (va instanceof Date || vb instanceof Date) { va = va ? +va : 0; vb = vb ? +vb : 0; }
+      return (va > vb ? 1 : va < vb ? -1 : 0) * dir || (a.n > b.n ? 1 : -1);
+    });
+    $('#tpp').innerHTML = '<thead><tr>' + COLS.map(function (c) { return '<th data-k="' + c[0] + '"' + (c[2] ? ' class="n"' : '') + '>' + c[1] + (view.sort === c[0] ? (view.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rs.map(function (p) { return '<tr><td>' + esc(p.n) + (p.gone ? ' <span class="muted">(no login now)</span>' : '') + '</td><td><span class="st ' + p.status + '">' + STL[p.status] + '</span></td><td>' + esc(p.c) + '</td><td>' + esc(p.des) + '</td><td>' + esc(p.st) + '</td><td class="n">' + fdt(p.first) + '</td><td class="n">' + fdt(p.lastd) + '</td><td class="n">' + p.si + '</td><td class="n">' + p.days + '</td><td class="n">' + p.si7 + '</td><td class="n">' + p.sit + '</td><td class="n">' + p.pages + '</td><td>' + esc(p.dev) + '</td></tr>'; }).join('') + '</tbody>';
+    Array.prototype.forEach.call(document.querySelectorAll('#tpp th'), function (th) { th.onclick = function () { var kk = th.getAttribute('data-k'); if (view.sort === kk) view.dir = -view.dir; else { view.sort = kk; view.dir = ['si', 'days', 'si7', 'sit', 'pages', 'first', 'lastd'].indexOf(kk) >= 0 ? -1 : 1; } drawPeople(cur()); }; });
+  }
+  function drawGrid(ps) {
+    var ds = DAYS.slice(-14);
+    var rs = ps.slice().sort(function (a, b) { return (ORDER.indexOf(a.st) + 99) % 99 - (ORDER.indexOf(b.st) + 99) % 99 || b.si7 - a.si7 || (a.n > b.n ? 1 : -1); });
+    $('#tgr').innerHTML = '<thead><tr><th>Name</th><th>State</th>' + ds.map(function (k) { var d = dk2d(k); return '<th class="c">' + d.getDate() + '<br>' + MON[d.getMonth()] + '</th>'; }).join('') + '<th class="n">Total</th></tr></thead><tbody>' +
+      rs.map(function (p) {
+        var c = {}; p.ev.forEach(function (e) { if (e.e === 0) c[e.k] = (c[e.k] || 0) + 1; }); var t = 0;
+        return '<tr><td>' + esc(p.n) + '</td><td class="muted">' + esc(p.st) + '</td>' + ds.map(function (k) { var v = c[k] || 0; t += v; return '<td class="c ' + (v === 0 ? 'h0' : v === 1 ? 'h1' : v <= 3 ? 'h2' : 'h3') + '">' + (v || '·') + '</td>'; }).join('') + '<td class="n">' + t + '</td></tr>';
+      }).join('') + '</tbody>';
+  }
+  function drawLog(ps) {
+    var m = {}; ps.forEach(function (p) { m[p.c] = p; });
+    var ev = EV.filter(function (e) { return m[e.c]; }).sort(function (a, b) { return b.d - a.d; });
+    var rs = ev.slice(0, view.logN);
+    $('#tlg').innerHTML = '<thead><tr><th>Time</th><th>Name</th><th>Designation</th><th>State</th><th>What</th><th>Page</th><th>Device</th></tr></thead><tbody>' +
+      rs.map(function (e) { var p = m[e.c]; return '<tr><td>' + fdt(e.d) + '</td><td>' + esc(p.n) + '</td><td>' + esc(p.des) + '</td><td>' + esc(p.st) + '</td><td>' + (e.e === 0 ? 'Signed in' : 'Opened page') + '</td><td>' + esc(e.pg) + '</td><td>' + esc(e.dev) + '</td></tr>'; }).join('') + '</tbody>';
+    $('#more').style.display = ev.length > view.logN ? '' : 'none';
+  }
+  window.addEventListener('resize', function () { if (B) drawChart(cur()); });
+  if (window.SG) { $('#lg').style.display = 'none'; $('#app').style.display = 'block'; $('#out').style.display = 'none'; document.querySelector('a.btn').style.display = 'none'; render(window.SG); }
+})();
+</script>
+</body>
+</html>
